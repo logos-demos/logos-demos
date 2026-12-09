@@ -1,0 +1,152 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{ld}[2026/09/03 A small semantic presentation system]
+
+\RequirePackage[no-math]{fontspec}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+% minted2 uses Pygments directly; minted 3's helper currently breaks on Python 3.14.
+\RequirePackage[outputdir=build]{minted2}
+
+% Concrete colors belong to the theme. Everything else uses semantic roles.
+\definecolor{bg}{HTML}{212121}
+\definecolor{fg}{HTML}{FFFFFF}
+\definecolor{blue}{HTML}{6D9EEB}
+\definecolor{red}{HTML}{E06666}
+\definecolor{yellow}{HTML}{FFE599}
+\definecolor{green}{HTML}{93C47D}
+\definecolor{purple}{HTML}{C27BA0}
+\definecolor{gray}{HTML}{B7B7B7}
+\definecolor{codebg}{HTML}{303030}
+
+\colorlet{CanvasColor}{bg}
+\colorlet{TextColor}{fg}
+\colorlet{AccentColor}{blue}
+\colorlet{HeadingColor}{AccentColor}
+\colorlet{AlertColor}{red}
+\colorlet{MutedTextColor}{gray}
+\colorlet{CodeCanvasColor}{codebg}
+\colorlet{DataColor}{green}
+\colorlet{UnknownColor}{red}
+\colorlet{ColumnColor}{blue}
+\colorlet{RuleColor}{TextColor!28!CanvasColor}
+\colorlet{InlineCodeColor}{TextColor!10!CanvasColor}
+
+% Noto Sans is the only type family; Mono is its code face.
+\setsansfont{Noto Sans}
+\setmainfont{Noto Sans}
+\setmonofont{Noto Sans Mono}[
+    ItalicFont=Noto Sans Mono,
+    ItalicFeatures={FakeSlant=.2}
+]
+
+\setbeamercolor{normal text}{fg=TextColor,bg=CanvasColor}
+\setbeamercolor{frametitle}{fg=HeadingColor}
+\setbeamercolor{structure}{fg=AccentColor}
+\setbeamerfont{frametitle}{family=\sffamily,size=\LARGE,series=\bfseries}
+\setbeamerfont{title}{family=\sffamily,size=\Huge,series=\bfseries}
+\setbeamersize{text margin left=.055\paperwidth,text margin right=.055\paperwidth}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{%
+    \hspace{.055\paperwidth}\color{RuleColor}\rule{.89\paperwidth}{.25pt}%
+    \hfill\raisebox{-.7ex}{\color{MutedTextColor}\scriptsize\insertframenumber}%
+    \hspace{.025\paperwidth}\vspace{1.2ex}}
+\setbeamertemplate{frametitle}{%
+    \vspace{.7ex}\usebeamerfont{frametitle}\insertframetitle\par
+    \vspace{.25ex}{\color{RuleColor}\rule{\textwidth}{.3pt}}}
+\setbeamertemplate{enumerate item}{\insertenumlabel.}
+
+% The small vocabulary used by presentation authors.
+\newcommand{\Statement}[2]{%
+    \begin{frame}[plain]
+        \vfill
+        {\fontsize{34}{38}\selectfont\bfseries\color{AccentColor}#1\par}
+        \if\relax\detokenize{#2}\relax\else
+            \vspace{.5cm}{\large\color{MutedTextColor}#2\par}
+        \fi
+        \vfill
+        \vspace{.35cm}
+    \end{frame}}
+
+\newcommand{\PresentationTitle}[3]{%
+    \begin{frame}[plain]
+        \vfill
+        {\usebeamerfont{title}#1\par}
+        \vspace{.35em}{\large\color{AlertColor}#2\par}
+        \if\relax\detokenize{#3}\relax\else
+            \vspace{1.1em}{\color{MutedTextColor}#3\par}
+        \fi
+        \vfill
+        {\color{RuleColor}\rule{.62\textwidth}{.4pt}}
+    \end{frame}}
+
+\newcommand{\SectionSlide}[1]{\Statement{#1}{}}
+
+\newenvironment{Slide}[1]
+    {\begin{frame}{#1}\color{MutedTextColor}\large\setlength{\parskip}{1.15em}}
+    {\end{frame}}
+
+% Beamer must know the enclosing environment's name when collecting verbatim text.
+\newenvironment{CodeSlide}[1]
+    {\begin{frame}[fragile,environment=CodeSlide]{#1}%
+        \color{MutedTextColor}\large\setlength{\parskip}{.6em}}
+    {\end{frame}}
+
+% Images compose with ordinary slide content; the slide macros are conveniences.
+\newcommand{\Image}[2][width=\linewidth,height=.68\textheight,keepaspectratio]{%
+    \includegraphics[#1]{#2}}
+
+\newcommand{\TwoColumns}[3][.48\textwidth]{%
+    \begin{columns}[T,onlytextwidth]
+        \begin{column}{#1}
+            #2
+        \end{column}
+        \begin{column}{#1}
+            #3
+        \end{column}
+    \end{columns}}
+
+\newcommand{\TwoColumnSlide}[3]{%
+    \begin{frame}{#1}
+        \TwoColumns{#2}{#3}
+    \end{frame}}
+
+\newcommand{\ImageSlide}[4][.67\textwidth]{%
+    \begin{frame}{#2}
+        \centering
+        \Image[width=#1]{#3}
+        \par\vspace{-.2cm}
+        {\small\color{MutedTextColor}#4\par}
+    \end{frame}}
+
+\usemintedstyle{github-dark}
+\setminted{
+    fontsize=\small,
+    bgcolor=CodeCanvasColor,
+    frame=single,
+    framesep=3mm,
+    breaklines,
+    breakanywhere,
+    escapeinside=||,
+    autogobble
+}
+
+% Code is an environment because blank lines are part of a transcript's meaning.
+\newminted[Python]{python}{}
+\newminted[PythonSmall]{python}{fontsize=\scriptsize}
+\newminted[Shell]{bash}{}
+\newminted[ShellSmall]{bash}{fontsize=\footnotesize}
+\newminted[ShellTiny]{bash}{fontsize=\scriptsize}
+\newminted[Makefile]{make}{}
+\newminted[MakefileSmall]{make}{fontsize=\footnotesize}
+
+\newcommand{\MockData}[1]{\textcolor{DataColor}{#1}}
+\newcommand{\MockUnknown}[1]{\textcolor{UnknownColor}{#1}}
+\newcommand{\ReprColumn}[1]{\textcolor{ColumnColor}{#1}}
+\newcommand{\Aside}[1]{\par\medskip\textsl{#1}}
+
+\DeclareRobustCommand{\Code}[1]{%
+    \begingroup
+    \setlength{\fboxsep}{.16em}%
+    \colorbox{InlineCodeColor}{\strut\normalfont\ttfamily\color{TextColor}#1}%
+    \endgroup}
